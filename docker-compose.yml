@@ -1,0 +1,77 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: haki
+      POSTGRES_PASSWORD: haki
+      POSTGRES_DB: haki360
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U haki -d haki360"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://haki:haki@postgres:5432/haki360
+      SECRET_KEY: dev-only-change-me
+      ENVIRONMENT: development
+      INTEGRATION_MODE: mock
+      STORAGE_BACKEND: local
+      STORAGE_LOCAL_PATH: /app/data/evidence
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: haki
+      MINIO_SECRET_KEY: haki-secret
+      MINIO_BUCKET: haki-evidence
+      MINIO_SECURE: "false"
+      CORS_ORIGINS: http://localhost:3000
+    volumes:
+      - evidence:/app/data/evidence
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  worker:
+    build: ./backend
+    command: ["python", "-m", "app.workers.queue"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://haki:haki@postgres:5432/haki360
+      SECRET_KEY: dev-only-change-me
+      ENVIRONMENT: development
+      INTEGRATION_MODE: mock
+      STORAGE_BACKEND: local
+      STORAGE_LOCAL_PATH: /app/data/evidence
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: haki
+      MINIO_SECRET_KEY: haki-secret
+      MINIO_BUCKET: haki-evidence
+      MINIO_SECURE: "false"
+    volumes:
+      - evidence:/app/data/evidence
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: haki
+      MINIO_ROOT_PASSWORD: haki-secret
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio:/data
+
+volumes:
+  pgdata:
+  evidence:
+  minio:

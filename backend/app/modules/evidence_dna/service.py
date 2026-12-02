@@ -1,0 +1,130 @@
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.exceptions import ForbiddenError, NotFoundError
+from app.core.permissions import is_staff
+from app.modules.audit.ledger import append
+from app.modules.cases.service import CaseService
+from app.modules.evidence.service import EvidenceService
+from app.modules.evidence_dna.citations import cite
+from app.modules.evidence_dna.extraction import extract_fields
+from app.modules.evidence_dna.models import EvidenceChunk, Suggestion
+from app.modules.evidence_dna.schemas import ExtractedField, ExtractionSuggestion, ReviewSuggestion
+
+
+class EvidenceDnaService:
+    def __init__(self, db: Session):
+        self.db = db
+
+    def suggest(self, case_id: str, evidence_id: str, *, actor) -> list[ExtractionSuggestion]:
+        if not is_staff(actor):
+            raise ForbiddenError("Staff access required")
+        CaseService(self.db).get_for_actor(case_id, actor)
+        evidence = EvidenceService(self.db).require(evidence_id)
+        if evidence.case_id != case_id:
+            raise NotFoundError("Evidence not found")
+        raw = EvidenceService(self.db).read_bytes(evidence_id)
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            text = raw.decode("utf-8", errors="replace")
+        model_version, prompt, chunks, fields = extract_fields(text)
+        stored_chunks = []
+        for start, end, chunk in chunks:
+            row = EvidenceChunk(
+                evidence_id=evidence_id, text=chunk, start_offset=start, end_offset=end
+            )
+            self.db.add(row)
+            stored_chunks.append(row)
+        self.db.flush()
+        suggestions = []
+        for field in fields:
+            chunk = _chunk_for(stored_chunks, field["start_offset"])
+            suggestion = Suggestion(
+                case_id=case_id,
+                evidence_id=evidence_id,
+                field_name=field["field_name"],
+                value=field["value"],
+                chunk_id=chunk.id,
+                start_offset=field["start_offset"],
+                end_offset=field["end_offset"],
+                quote=field["quote"],
+                confidence=field["confidence"],
+                status="pending",
+                model_version=model_version,
+                prompt_log=prompt,
+            )
+            self.db.add(suggestion)
+            self.db.flush()
+            append(
+                self.db,
+                actor_id=actor.id,
+                action="extraction.suggested",
+                entity_type="suggestion",
+                entity_id=suggestion.id,
+                payload={"field_name": suggestion.field_name, "model_version": model_version},
+            )
+            suggestions.append(_to_schema(suggestion))
+        return suggestions
+
+    def review(self, suggestion_id: str, payload: ReviewSuggestion, *, actor) -> ExtractionSuggestion:
+        if not is_staff(actor):
+            raise ForbiddenError("Staff access required")
+        suggestion = self.db.get(Suggestion, suggestion_id)
+        if suggestion is None:
+            raise NotFoundError("Suggestion not found")
+        CaseService(self.db).get_for_actor(suggestion.case_id, actor)
+        if payload.action == "correct":
+            if not payload.value:
+                raise ForbiddenError("A corrected value is required")
+            suggestion.value = payload.value
+            suggestion.status = "corrected"
+        else:
+            suggestion.status = "accepted"
+        self.db.flush()
+        append(
+            self.db,
+            actor_id=actor.id,
+            action=f"extraction.{suggestion.status}",
+            entity_type="suggestion",
+            entity_id=suggestion.id,
+            payload={"field_name": suggestion.field_name, "status": suggestion.status},
+        )
+        return _to_schema(suggestion)
+
+    def list_for_case(self, case_id: str, actor) -> list[ExtractionSuggestion]:
+        if not is_staff(actor):
+            raise ForbiddenError("Staff access required")
+        CaseService(self.db).get_for_actor(case_id, actor)
+        rows = list(
+            self.db.scalars(select(Suggestion).where(Suggestion.case_id == case_id))
+        )
+        return [_to_schema(row) for row in rows]
+
+
+def _chunk_for(chunks: list[EvidenceChunk], offset: int) -> EvidenceChunk:
+    for chunk in chunks:
+        if chunk.start_offset <= offset < chunk.end_offset or chunk.end_offset == chunk.start_offset:
+            return chunk
+    return chunks[0]
+
+
+def _to_schema(suggestion: Suggestion) -> ExtractionSuggestion:
+    return ExtractionSuggestion(
+        id=suggestion.id,
+        case_id=suggestion.case_id,
+        evidence_id=suggestion.evidence_id,
+        status=suggestion.status,
+        model_version=suggestion.model_version,
+        field=ExtractedField(
+            field_name=suggestion.field_name,
+            value=suggestion.value,
+            confidence=suggestion.confidence,
+            citation=cite(
+                suggestion.chunk_id,
+                suggestion.start_offset,
+                suggestion.end_offset,
+                suggestion.quote,
+            ),
+        ),
+    )
