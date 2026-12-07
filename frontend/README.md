@@ -27,15 +27,18 @@ npm run dev          # http://localhost:3000
 | `/` | Landing page | — |
 | `/submit` | Public complaint form | `POST /intake/public` |
 | `/track`, `/track/[reference]` | Public case tracker | `GET /journey/{reference}` |
-| `/login` | Staff sign in | `POST /auth/login`, `GET /auth/me` |
-| `/cases` | Staff workspace (placeholder, signed-in only) | — |
+| `/login` | Staff sign in and session renewal | `/auth/login`, `/auth/me`, `/auth/refresh` |
+| `/cases`, `/cases/[id]` | Case register and case workspace | Cases, parties, evidence, tasks, decisions, Pulse, Evidence DNA, notifications, prosecution |
+| `/intake/new` | Staff-assisted and email intake | `POST /intake/staff`, `POST /intake/email` |
+| `/simulator`, `/reports`, `/audit` | Staff oversight | Simulator, county counts and Integrity Ledger |
+| `/admin/users`, `/modules` | User directory and module availability | Users, BHADR status and prosecution status |
 
 ## Structure
 
 ```text
 src/
   app/            Routes (server components by default)
-  components/     UI grouped by feature: layout, home, intake, journey, auth
+  components/     UI grouped by feature: layout, home, intake, journey, auth, staff
   lib/api/        fetch wrapper (ApiError), typed endpoints, backend types
   lib/auth/       AuthProvider (session), safe post-login redirects
   lib/validation/ Complaint and case-reference validation

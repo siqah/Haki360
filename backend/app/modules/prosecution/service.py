@@ -116,7 +116,7 @@ class ProsecutionService:
             action="prosecution.updated",
             entity_type="prosecution_file",
             entity_id=row.id,
-            payload={"status": row.status, "fields": sorted(changed)},
+            payload={"case_id": row.case_id, "status": row.status, "fields": sorted(changed)},
         )
         return to_read(row)
 

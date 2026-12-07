@@ -62,7 +62,11 @@ class EvidenceDnaService:
                 action="extraction.suggested",
                 entity_type="suggestion",
                 entity_id=suggestion.id,
-                payload={"field_name": suggestion.field_name, "model_version": model_version},
+                payload={
+                    "case_id": case_id,
+                    "field_name": suggestion.field_name,
+                    "model_version": model_version,
+                },
             )
             suggestions.append(_to_schema(suggestion))
         return suggestions
@@ -88,7 +92,11 @@ class EvidenceDnaService:
             action=f"extraction.{suggestion.status}",
             entity_type="suggestion",
             entity_id=suggestion.id,
-            payload={"field_name": suggestion.field_name, "status": suggestion.status},
+            payload={
+                "case_id": suggestion.case_id,
+                "field_name": suggestion.field_name,
+                "status": suggestion.status,
+            },
         )
         return _to_schema(suggestion)
 

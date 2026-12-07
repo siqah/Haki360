@@ -80,3 +80,50 @@ def test_submit_assign_investigate_update_close(client, seeded):
     assert closed.status_code == 201, closed.text
     final = client.get(f"/api/v1/cases/{case_id}", headers=auth_header(supervisor))
     assert final.json()["status"] == "closed"
+
+    events = client.get("/api/v1/audit/events", headers=auth_header(supervisor)).json()
+    assert any(
+        event["case_id"] == case_id and event["action"] == "decision.recorded"
+        for event in events
+    )
+
+
+def test_case_filters_run_before_pagination_and_respect_visibility(client, seeded):
+    admin = auth_header(login(client, "ada.admin@haki360.co.ke"))
+    investigator = auth_header(login(client, "ivy.investigator@haki360.co.ke"))
+    opened = client.post(
+        "/api/v1/intake/public",
+        json={
+            "title": "Unallocated 50% deposit",
+            "summary": "A fictional complaint about a deposit.",
+            "county": "Kisumu",
+            "category": "general",
+            "complainant_name": "Example Party",
+            "complainant_contact": "party@example.com",
+            "consent_given": True,
+        },
+    )
+    assert opened.status_code == 201, opened.text
+    case = opened.json()["case"]
+    filters = {
+        "search": "50%",
+        "county": "Kisumu",
+        "status": "submitted",
+        "assignee_id": "unassigned",
+        "page_size": 1,
+    }
+
+    result = client.get("/api/v1/cases", params=filters, headers=admin).json()
+    assert result["total"] == 1
+    assert result["items"][0]["id"] == case["id"]
+    assert client.get("/api/v1/cases", params=filters, headers=investigator).json()["total"] == 0
+
+    notices = f"/api/v1/cases/{case['id']}/notifications"
+    queued = client.post(notices, headers=admin, json={
+        "template": "case_received",
+        "channel": "email",
+        "recipient": "party@example.com",
+    })
+    assert queued.status_code == 201, queued.text
+    assert client.get(notices, headers=admin).json()[0]["status"] == "queued"
+    assert client.get(notices, headers=investigator).status_code == 404

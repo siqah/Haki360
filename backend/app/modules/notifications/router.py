@@ -24,4 +24,4 @@ def queue_notification(
 
 @router.get("/cases/{case_id}/notifications", response_model=list[NotificationRead])
 def list_notifications(case_id: str, actor=Depends(require_staff), db=Depends(get_db)):
-    return NotificationService(db).list_for_case(case_id)
+    return NotificationService(db).list_for_case(case_id, actor=actor)

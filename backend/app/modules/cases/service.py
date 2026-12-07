@@ -1,4 +1,4 @@
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ForbiddenError, NotFoundError
@@ -68,8 +68,25 @@ class CaseService:
             for county, status, count in rows
         ]
 
-    def list_for_actor(self, actor, *, offset: int, limit: int) -> tuple[list[CaseView], int]:
+    def list_for_actor(
+        self, actor, *, offset: int, limit: int, search: str = "", status: str = "",
+        county: str = "", category: str = "", assignee_id: str = "",
+    ) -> tuple[list[CaseView], int]:
         stmt = self._visible_query(actor)
+        if search:
+            stmt = stmt.where(or_(
+                Case.reference.icontains(search, autoescape=True),
+                Case.title.icontains(search, autoescape=True),
+            ))
+        if status:
+            stmt = stmt.where(Case.status == status)
+        if county:
+            stmt = stmt.where(Case.county == county)
+        if category:
+            stmt = stmt.where(Case.category.icontains(category, autoescape=True))
+        if assignee_id and is_staff(actor):
+            assignee = None if assignee_id == "unassigned" else assignee_id
+            stmt = stmt.where(Case.assignee_id == assignee)
         rows, total = self.repo.list_filtered(stmt, offset=offset, limit=limit)
         return [self.serialize(row, actor) for row in rows], total
 
@@ -212,7 +229,11 @@ class CaseService:
         if role in {"admin", "intake_officer"}:
             return True
         if role == "supervisor":
-            return actor.unit_id is None or case.unit_id == actor.unit_id
+            return (
+                actor.unit_id is None
+                or case.unit_id == actor.unit_id
+                or case.assignee_id == actor.id
+            )
         if role == "investigator":
             return case.assignee_id == actor.id or (
                 actor.unit_id is not None and case.unit_id == actor.unit_id

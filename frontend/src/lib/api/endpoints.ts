@@ -30,3 +30,10 @@ export function login(email: string, password: string) {
 export function getCurrentUser(token: string) {
   return apiFetch<MeResponse>("/auth/me", { token });
 }
+
+export function refreshSession(refreshToken: string) {
+  return apiFetch<TokenPair>("/auth/refresh", {
+    method: "POST",
+    body: { refresh_token: refreshToken },
+  });
+}

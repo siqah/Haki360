@@ -53,7 +53,7 @@ The backend is a **modular monolith**: one deployable FastAPI app, split into fe
 | Worker | `python -m app.workers.queue` | Processes queued jobs from the `jobs` table |
 | Evidence storage | Local filesystem or MinIO/S3 | Binary evidence files |
 | Integrity Ledger | `modules/audit/ledger.py` | Append-only hash-chained audit events |
-| Frontend | Next.js + TypeScript | Reserved for the frontend teammate |
+| Frontend | Next.js + TypeScript | Public intake and tracking, staff casework and oversight |
 | AI | Mock LLM + deterministic rules | Extraction suggestions, risk scoring, simulation |
 
 ## 3. End-to-end case flow
@@ -111,96 +111,28 @@ Important rule: **AI and Pulse only produce suggestions and scores.** Only a sta
 
 ## 4. Frontend integration
 
-The `frontend/` directory currently contains only a README; the Next.js app has not been scaffolded. The backend is ready for it.
+### 4.1 Run the frontend
 
-### 4.1 Scaffold the frontend
-
-From the repository root:
-
-```bash
-# Remove the placeholder README so create-next-app can own the folder.
-rm frontend/README.md
-npx create-next-app@latest frontend --typescript --app --eslint --use-npm
-```
-
-If you prefer to keep the placeholder, scaffold into a temporary folder and copy the generated files into `frontend/`.
-
-Then:
+Use Node.js 24.15 or later. Start and seed the API using the [getting-started guide](GETTING_STARTED.md). From the repository root:
 
 ```bash
 cd frontend
-npm install
+cp .env.example .env.local
+npm ci
+npm run dev
 ```
 
-Set the API base URL:
+The frontend reads `NEXT_PUBLIC_API_URL` at build time. It defaults to `http://localhost:8000/api/v1`.
 
-```env
-NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
-```
+### 4.2 Page map
 
-### 4.2 Suggested page map
-
-| Route | Purpose | Main endpoints |
-|---|---|---|
-| `/` | Landing page | — |
-| `/submit` | Public complaint form | `POST /intake/public` |
-| `/track/[reference]` | Public tracker | `GET /journey/{reference}` |
-| `/login` | Staff login | `POST /auth/login` |
-| `/cases` | Staff case list | `GET /cases`, `GET /users` |
-| `/cases/[id]` | Case workspace | `GET /cases/{id}`, tasks, evidence, parties, notifications, decisions, prosecution |
-| `/cases/[id]/risk` | Justice Pulse | `GET /pulse/cases/{id}` |
-| `/cases/[id]/ai` | Evidence DNA review | `POST .../extract`, `GET .../suggestions`, `POST /suggestions/{id}/review` |
-| `/simulator` | What-if simulator | `POST /simulator/run` |
-| `/reports` | County report | `GET /reports/counties` |
-| `/audit` | Ledger verification | `GET /audit/verify`, `GET /audit/events` |
+See [Connected Frontend Endpoints](CONNECTED_ENDPOINTS.md) for the route and endpoint inventory. Staff can open the case register at `/cases`, then follow the sections of a case workspace. Scoped pages use the signed-in user’s role to expose available actions.
 
 ### 4.3 API client
 
-Create `src/lib/api.ts`:
+`src/lib/api/client.ts` handles JSON, multipart requests and API errors. Public and authentication wrappers live in `src/lib/api/endpoints.ts`. Staff wrappers live in `src/lib/api/staff.ts`.
 
-```ts
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
-
-type Options = RequestInit & { token?: string };
-
-export async function api<T>(path: string, options: Options = {}): Promise<T> {
-  const { token, headers, body, ...rest } = options;
-  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
-
-  const response = await fetch(`${API}${path}`, {
-    ...rest,
-    body,
-    headers: {
-      ...(isForm ? {} : { "Content-Type": "application/json" }),
-      ...(headers ?? {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    cache: "no-store",
-  });
-
-  if (!response.ok) {
-    const error = await response.json().catch(() => null);
-    throw new Error(error?.message ?? `API error ${response.status}`);
-  }
-
-  return response.json() as Promise<T>;
-}
-```
-
-Example usage:
-
-```ts
-const tokens = await api<{ access_token: string }>("/auth/login", {
-  method: "POST",
-  body: JSON.stringify({ email, password }),
-});
-
-const page = await api<{ items: Case[]; total: number }>("/cases?page=1&page_size=20", {
-  token: tokens.access_token,
-});
-```
-
-For production, put the token in an `httpOnly` cookie via a Next.js route handler rather than browser `localStorage`.
+`AuthProvider` stores the demo token pair in `sessionStorage`. Concurrent 401 responses share one refresh, and each original request retries once. If renewal fails, the protected page redirects to sign-in and preserves the workspace URL. Production token storage still needs an `HttpOnly` cookie-based session.
 
 ### 4.4 Generated types
 

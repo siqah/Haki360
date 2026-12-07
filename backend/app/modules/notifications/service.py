@@ -51,7 +51,7 @@ class NotificationService:
             action="notification.queued",
             entity_type="notification",
             entity_id=row.id,
-            payload={"channel": row.channel, "template": row.template},
+            payload={"case_id": case.id, "channel": row.channel, "template": row.template},
         )
         return to_read(row)
 
@@ -71,10 +71,11 @@ class NotificationService:
             action="notification.sent",
             entity_type="notification",
             entity_id=row.id,
-            payload={"provider_id": provider_id},
+            payload={"case_id": row.case_id, "provider_id": provider_id},
         )
 
-    def list_for_case(self, case_id: str) -> list[NotificationRead]:
+    def list_for_case(self, case_id: str, *, actor) -> list[NotificationRead]:
+        CaseService(self.db).get_for_actor(case_id, actor)
         rows = list(
             self.db.scalars(select(Notification).where(Notification.case_id == case_id))
         )

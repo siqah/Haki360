@@ -1,7 +1,7 @@
 from collections.abc import Generator
 
 from sqlalchemy import create_engine
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import settings
@@ -13,10 +13,12 @@ SessionLocal = sessionmaker(autoflush=False, autocommit=False, expire_on_commit=
 def get_engine() -> Engine:
     global _engine
     if _engine is None:
-        url = settings.database_url
-        if url.startswith("sqlite"):
+        url = make_url(settings.database_url)
+        if url.get_backend_name() == "sqlite" and url.database in {None, "", ":memory:"}:
             from sqlalchemy.pool import StaticPool
 
+            # In-memory SQLite needs one connection to share the database.
+            # File-backed SQLite can use separate connections per request.
             _engine = create_engine(
                 url,
                 connect_args={"check_same_thread": False},

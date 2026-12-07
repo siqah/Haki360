@@ -2,14 +2,14 @@
 
 > Living document. Update it whenever a task starts, finishes, or gets blocked.
 > Priorities, demo script and pitch plan: [`docs/HACKATHON_PLAN.md`](docs/HACKATHON_PLAN.md).
-> Last updated: 2026-12-06
+> Last updated: 2026-12-07
 
 ## Team & ownership
 
 | Area | Owner | Status |
 |---|---|---|
 | Backend (FastAPI, DB, worker, tests, docs) | @siqah | ✅ MVP complete |
-| Frontend (Next.js + TypeScript + MUI) | @MuthamaFrancs | 🟡 In progress: public pages and login done |
+| Frontend (Next.js + TypeScript + MUI) | @MuthamaFrancs | ✅ Public and staff MVP connected |
 | AI (real LLM for Evidence DNA) | _unassigned_ | ⚪ Mock only |
 | Demo / pitch deck | _unassigned_ | ⚪ Not started |
 
@@ -40,12 +40,12 @@ Legend: ✅ done · 🟡 in progress · ⚪ not started · 🔴 blocked
 | BHADR | Scheduling and compliance | ⚪ Intentional stub |
 | Integrations | eCitizen, Judiciary e-filing, OAG ICMS | ✅ (mock only) |
 | Infra | Docker Compose (Postgres, backend, worker, MinIO), Alembic, seed data | ✅ |
-| Tests | 36 passing tests | ✅ |
+| Tests | 38 passing tests | ✅ |
 | Docs | `docs/GETTING_STARTED.md`, `docs/API.md`, `docs/INTEGRATION.md` | ✅ |
 
 ## 2. What is not done yet
 
-- **Most of the frontend.** The public pages and staff login are done. Next come the staff case list and case workspace, then the AI pages (Pulse, Evidence DNA, simulator, audit).
+- Evidence download, suggestion rejection and decision history require additional API support. See the [endpoint inventory](docs/CONNECTED_ENDPOINTS.md) for current coverage.
 - Real LLM adapter for Evidence DNA (it currently uses `MockLLMClient`).
 - Live integrations (everything runs with `INTEGRATION_MODE=mock`).
 - BHADR module (a stub, outside the MVP).
@@ -64,8 +64,8 @@ Priorities: **P0** is needed for the demo, **P1** makes the demo stronger, and *
 - [x] Add the `src/lib/api/` fetch wrapper with typed errors and endpoints
 - [ ] Generate types from OpenAPI (types are currently hand-written in `src/lib/api/types.ts`)
 - [x] UI kit: MUI 9, with a light brand theme and a responsive header and footer (staff sidebar comes with Phase 2)
-- [x] Vitest + React Testing Library setup (48 tests passing)
-- [ ] Add the frontend service to `docker-compose.yml`
+- [x] Vitest + React Testing Library setup (50 tests passing)
+- [x] Add the frontend service to `docker-compose.yml`
 
 ### Phase 1 — Public side (P0)
 - [x] `/`: landing page explaining HAKI 360
@@ -74,22 +74,23 @@ Priorities: **P0** is needed for the demo, **P1** makes the demo stronger, and *
 
 ### Phase 2 — Staff core (P0)
 - [x] `/login`: login, session storage, logout, safe `?next=` redirect
-- [ ] Refresh the token on a 401 response
+- [x] Refresh the token on a 401 response
 - [x] Route guard (`RequireAuth`)
-- [ ] Role-aware navigation
-- [ ] `/cases`: paginated case list with status badges → `GET /cases`
-- [ ] `/cases/[id]`: case workspace with tabs for overview, parties, evidence (upload), tasks, decisions
-- [ ] Assign investigator → `POST /cases/{id}/assign`
-- [ ] Status transitions → `POST /cases/{id}/transition` (show only the allowed next states)
+- [x] Role-aware navigation
+- [x] `/cases`: searchable, filtered and paginated case list → `GET /cases`
+- [x] `/cases/[id]`: case workspace with parties, evidence, tasks, decisions, notifications and prosecution
+- [x] Assign investigator → `POST /cases/{id}/assign`
+- [x] Status transitions → `POST /cases/{id}/transition`
+- [x] Staff and email intake, user management and module status
 
 ### Phase 3 — AI and differentiators (P1, these win the demo)
-- [ ] `/cases/[id]/risk`: Justice Pulse score gauge, reasons and next steps
-- [ ] `/cases/[id]/ai`: Evidence DNA suggestions with highlighted citation quotes and accept/correct buttons
-- [ ] `/simulator`: what-if workload chart (before and after)
-- [ ] `/audit`: ledger verification with a "chain valid ✅" badge and an event timeline
+- [x] `/cases/[id]/risk`: Justice Pulse score, reasons and next steps
+- [x] `/cases/[id]/ai`: Evidence DNA citation quotes and human review
+- [x] `/simulator`: what-if workload chart (before and after)
+- [x] `/audit`: ledger verification and event viewer
 
 ### Phase 4 — Polish (P1/P2)
-- [ ] `/reports`: county report chart
+- [x] `/reports`: county report chart and status breakdown
 - [ ] Loading, empty and error states, plus toast notifications
 - [ ] Mobile-responsive public pages (complainants will use phones)
 - [ ] Swahili/English toggle on public pages (P2)
@@ -105,7 +106,7 @@ Priorities: **P0** is needed for the demo, **P1** makes the demo stronger, and *
 4. The investigator uploads evidence. Evidence DNA suggests fields with citations, and the investigator accepts them.
 5. Justice Pulse flags the inactive case, with reasons.
 6. The simulator shows the workload after reassigning the case.
-7. Audit verification shows the tamper-proof ledger is valid.
+7. Audit verification checks the ledger’s hash chain.
 
 ---
 

@@ -23,6 +23,11 @@ def list_events(
     rows = list(
         db.scalars(select(AuditEvent).order_by(AuditEvent.id.desc()).limit(min(limit, 200)))
     )
+    case_links = {
+        (row.entity_type, row.entity_id): row.payload["case_id"]
+        for row in rows
+        if row.payload and row.payload.get("case_id")
+    }
     return [
         {
             "id": row.id,
@@ -31,6 +36,9 @@ def list_events(
             "action": row.action,
             "entity_type": row.entity_type,
             "entity_id": row.entity_id,
+            "case_id": row.entity_id if row.entity_type == "case" else case_links.get(
+                (row.entity_type, row.entity_id)
+            ),
             "previous_hash": row.previous_hash,
             "event_hash": row.event_hash,
             "created_at": row.created_at_canonical,

@@ -119,7 +119,7 @@ Pagination responses use:
 }
 ```
 
-Consent is mandatory for public intake. `StaffIntake` adds `public_summary`, `respondent_name`, and `complainant_user_id`.
+Consent is mandatory for public intake. `StaffIntake` adds `public_summary`, `respondent_name`, and `complainant_user_id`. The staff form asks for consent and a summary suitable for public tracking. Email intake uses a generic tracking summary and records consent as outstanding.
 
 `EmailIntake` simulates email-to-case:
 
@@ -151,7 +151,7 @@ Duplicate screening uses title/county/category and complainant contact. Possible
 
 | Method | Endpoint | Access | Request | Response |
 |---|---|---|---|---|
-| GET | `/cases` | Any authenticated user | Query: `page`, `page_size` | `Page[CaseView]` |
+| GET | `/cases` | Any authenticated user | Query: `page`, `page_size`, `search`, `status`, `county`, `category`, `assignee_id` | `Page[CaseView]` |
 | GET | `/cases/{case_id}` | Caller with case access | — | `CaseView` |
 | POST | `/cases/{case_id}/assign` | Staff | `{"assignee_id":"<user-id>"}` | `CaseView` |
 | POST | `/cases/{case_id}/transition` | Staff | `TransitionRequest` | `CaseView` |
@@ -162,6 +162,8 @@ Case visibility:
 - `supervisor`: own unit or assigned cases
 - `investigator`: assigned cases or own unit
 - `complainant`: only cases where they are a linked party
+
+Filters apply to cases visible to the caller before pagination. `search` matches a reference or title, and `category` matches a category substring. Both are case-insensitive. Staff can filter by `assignee_id` using a user ID or `unassigned`.
 
 `CaseView` key fields: `id`, `reference`, `title`, `public_summary`, `status`, `county`, `category`, `source`, `opened_at`, `last_activity_at`, `parties`.
 
@@ -404,7 +406,7 @@ Unknown references return `404` with a generic message. `internal_notes`, `summa
 | Method | Endpoint | Access | Request | Response |
 |---|---|---|---|---|
 | POST | `/cases/{case_id}/notifications` | Staff | `NotificationCreate` | `NotificationRead` (201) |
-| GET | `/cases/{case_id}/notifications` | Staff | — | `list[NotificationRead]` |
+| GET | `/cases/{case_id}/notifications` | Staff with case access | — | `list[NotificationRead]` |
 
 `NotificationCreate`:
 
@@ -455,7 +457,7 @@ Templates: `case_received`, `case_update`. Queueing writes a `notification.deliv
 | GET | `/audit/verify` | Staff | — | `{"valid":true,"checked":42,"broken_at":null}` |
 | GET | `/audit/events` | Staff | Query: `limit` (max 200) | `list[AuditEvent]` |
 
-`AuditEvent`: `id`, `event_id`, `actor_id`, `action`, `entity_type`, `entity_id`, `previous_hash`, `event_hash`, `created_at`. Every state-changing service appends an event in the same transaction.
+`AuditEvent` includes `id`, `event_id`, `actor_id`, `action`, `entity_type`, `entity_id`, `case_id`, `previous_hash`, `event_hash` and `created_at`. The response includes a `case_id` when an event in the returned window identifies the related case. Every state-changing service appends an event in the same transaction.
 
 ---
 

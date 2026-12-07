@@ -53,7 +53,7 @@ class IntakeService:
             CaseCreate(
                 title=payload.subject,
                 summary=payload.body,
-                public_summary=payload.subject,
+                public_summary="A complaint received by email is being processed.",
                 county=payload.county,
                 category=payload.category,
                 source="email",

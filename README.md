@@ -74,7 +74,7 @@ make test
 # or: cd backend && python -m pytest -q
 ```
 
-The suite currently passes **36 tests** and covers auth/RBAC, case lifecycle, state transitions, audit-chain integrity, Pulse rules, the read-only simulator, public-journey data-leak prevention, the demo script, prosecution, and storage.
+The suite currently passes **38 tests** and covers auth/RBAC, case lifecycle, state transitions, audit-chain integrity, Pulse rules, the read-only simulator, public-journey data-leak prevention, the demo script, prosecution, and storage.
 
 ## Repository layout
 
@@ -90,6 +90,6 @@ docs/      API, integration, and startup guides
 - External integrations are mock-only (`INTEGRATION_MODE=mock`) until live adapters are implemented.
 - AI extraction uses a mock LLM; the stable response contract and citation model are implemented.
 - `bhadr` scheduling/compliance is an intentional stub. Prosecution is fully implemented.
-- The frontend covers the public pages (landing, submit, track) and staff login so far; see [`STATUS.md`](STATUS.md) for progress.
+- The frontend covers public intake and tracking, staff casework and oversight. See the [connected endpoints](docs/CONNECTED_ENDPOINTS.md) for the page map.
 
 Before any deployment, replace `SECRET_KEY`, database credentials, and MinIO credentials, and set `CORS_ORIGINS` to the real frontend origin.

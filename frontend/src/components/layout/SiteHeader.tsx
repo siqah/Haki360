@@ -74,9 +74,7 @@ export function SiteHeader() {
           <Box sx={{ display: { xs: "none", md: "flex" }, alignItems: "center", gap: 1.5 }}>
             {status === "authenticated" && user ? (
               <>
-                <Button href="/cases" color="inherit">
-                  {user.full_name}
-                </Button>
+                {user.role !== "complainant" && <Button href="/cases" color="inherit">Staff workspace</Button>}
                 <Button
                   variant="outlined"
                   color="inherit"
@@ -129,9 +127,15 @@ export function SiteHeader() {
               </ListItemButton>
             ))}
             {status === "authenticated" ? (
-              <ListItemButton onClick={handleLogout}>
-                <ListItemText primary="Sign out" />
-              </ListItemButton>
+              <>
+                {user && user.role !== "complainant" &&
+                  <ListItemButton href="/cases" selected={isActive("/cases")} onClick={() => setDrawerOpen(false)}>
+                    <ListItemText primary="Staff workspace" />
+                  </ListItemButton>}
+                <ListItemButton onClick={handleLogout}>
+                  <ListItemText primary="Sign out" />
+                </ListItemButton>
+              </>
             ) : (
               <ListItemButton href="/login" onClick={() => setDrawerOpen(false)}>
                 <ListItemText primary="Staff sign in" />

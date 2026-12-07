@@ -2,7 +2,7 @@
 
 This document lists backend API endpoints that exist but are **not yet connected** to the frontend, and the frontend features that should be built for them.
 
-**Status snapshot:** 29 / 33 backend endpoints are not connected. The frontend currently covers public landing/submit/track and staff login only (`/cases` is a placeholder).
+This is the original frontend backlog. See [Connected Frontend Endpoints](CONNECTED_ENDPOINTS.md) for the current routes and API limitations.
 
 > Backend source of truth: `backend/app/api/v1/router.py` and `backend/app/modules/*/router.py`.  
 > Connected endpoints are documented in `docs/CONNECTED_ENDPOINTS.md`.

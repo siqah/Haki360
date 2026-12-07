@@ -78,7 +78,7 @@ class TaskService:
             action="task.updated",
             entity_type="task",
             entity_id=task.id,
-            payload={"status": task.status},
+            payload={"case_id": task.case_id, "status": task.status},
         )
         return to_read(task)
 

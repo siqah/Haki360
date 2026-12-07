@@ -22,7 +22,9 @@ class CaseRepository:
 
     def list_filtered(self, stmt: Select, *, offset: int, limit: int) -> tuple[list[Case], int]:
         total = self.db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
-        rows = list(self.db.scalars(stmt.order_by(Case.opened_at.desc()).offset(offset).limit(limit)))
+        rows = list(self.db.scalars(
+            stmt.order_by(Case.opened_at.desc(), Case.id).offset(offset).limit(limit)
+        ))
         return rows, int(total)
 
     def base_query(self) -> Select:
