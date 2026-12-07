@@ -31,7 +31,7 @@ services:
       MINIO_SECRET_KEY: haki-secret
       MINIO_BUCKET: haki-evidence
       MINIO_SECURE: "false"
-      CORS_ORIGINS: http://localhost:3000
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
     volumes:
       - evidence:/app/data/evidence
     depends_on:
@@ -58,6 +58,17 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Called from the browser, so this is the host-facing backend URL.
+        NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
 
   minio:
     image: minio/minio:latest

@@ -12,6 +12,8 @@ HAKI 360 is an access-to-justice case-management platform. It combines a FastAPI
 
 ## Quick start
 
+### Option A: Docker Compose (Postgres, backend, worker, frontend, MinIO)
+
 From the repository root:
 
 ```bash
@@ -26,12 +28,22 @@ In another terminal, seed the demo data:
 docker compose exec backend python -m app.db.seed.run
 ```
 
-Start the frontend (Node.js 24.15+):
+### Option B: Without Docker (SQLite + Next.js dev server)
+
+Needs Python 3.11+ and Node.js 24.15+.
 
 ```bash
-cd frontend && cp .env.example .env.local && npm install && npm run dev
-# http://localhost:3000
+make dev-install   # once: creates .venv, installs backend and frontend, writes frontend/.env.local
+make dev-seed      # resets backend/data/dev.db to the demo data
+make dev-api       # terminal 1: API on http://localhost:8000
+make dev-web       # terminal 2: app on http://localhost:3000
 ```
+
+### How the frontend reaches the backend
+
+The browser calls the API directly at `NEXT_PUBLIC_API_URL` (default `http://localhost:8000/api/v1`, set in `frontend/.env.local` or as a Docker build arg). The backend must list the frontend's origin in `CORS_ORIGINS`; `http://localhost:3000` and `http://127.0.0.1:3000` are allowed by default.
+
+App: <http://localhost:3000>
 
 Check the API:
 
