@@ -1,0 +1,17 @@
+"use client";
+
+import CssBaseline from "@mui/material/CssBaseline";
+import { ThemeProvider } from "@mui/material/styles";
+import type { ReactNode } from "react";
+
+import { AuthProvider } from "@/lib/auth/AuthProvider";
+import { theme } from "@/theme/theme";
+
+export function Providers({ children }: { children: ReactNode }) {
+  return (
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <AuthProvider>{children}</AuthProvider>
+    </ThemeProvider>
+  );
+}

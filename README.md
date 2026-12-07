@@ -1,6 +1,6 @@
 # HAKI 360
 
-HAKI 360 is an access-to-justice case-management platform. It combines a FastAPI backend, PostgreSQL, a DB-backed worker, optional MinIO evidence storage, and a reserved Next.js frontend. AI is represented by Evidence DNA extraction suggestions and deterministic Justice Pulse risk scoring — both keep a human decision gate.
+HAKI 360 is an access-to-justice case-management platform. It combines a FastAPI backend, PostgreSQL, a DB-backed worker, optional MinIO evidence storage, and a Next.js + MUI frontend. AI is represented by Evidence DNA extraction suggestions and deterministic Justice Pulse risk scoring — both keep a human decision gate.
 
 ## Documentation
 
@@ -24,6 +24,13 @@ In another terminal, seed the demo data:
 
 ```bash
 docker compose exec backend python -m app.db.seed.run
+```
+
+Start the frontend (Node.js 24.15+):
+
+```bash
+cd frontend && cp .env.example .env.local && npm install && npm run dev
+# http://localhost:3000
 ```
 
 Check the API:
@@ -61,7 +68,7 @@ The suite currently passes **36 tests** and covers auth/RBAC, case lifecycle, st
 
 ```text
 backend/   FastAPI app, Alembic migrations, worker, tests
-frontend/  Reserved Next.js + TypeScript app (placeholder README only)
+frontend/  Next.js + TypeScript + MUI app (see frontend/README.md)
 docs/      API, integration, and startup guides
 ```
 
@@ -71,6 +78,6 @@ docs/      API, integration, and startup guides
 - External integrations are mock-only (`INTEGRATION_MODE=mock`) until live adapters are implemented.
 - AI extraction uses a mock LLM; the stable response contract and citation model are implemented.
 - `bhadr` scheduling/compliance is an intentional stub. Prosecution is fully implemented.
-- The frontend has not been scaffolded yet; [`docs/INTEGRATION.md`](docs/INTEGRATION.md) includes the page map and API client.
+- The frontend covers the public pages (landing, submit, track) and staff login so far; see [`STATUS.md`](STATUS.md) for progress.
 
 Before any deployment, replace `SECRET_KEY`, database credentials, and MinIO credentials, and set `CORS_ORIGINS` to the real frontend origin.
