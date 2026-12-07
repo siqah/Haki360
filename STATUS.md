@@ -1,6 +1,7 @@
 # HAKI 360 — Project Status
 
 > Living document. Update it whenever a task starts, finishes, or gets blocked.
+> Priorities, demo script and pitch plan: [`docs/HACKATHON_PLAN.md`](docs/HACKATHON_PLAN.md).
 > Last updated: 2026-12-06
 
 ## Team & ownership
