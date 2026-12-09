@@ -30,8 +30,27 @@ class EvidenceDnaService:
             text = raw.decode("utf-8")
         except UnicodeDecodeError:
             text = raw.decode("utf-8", errors="replace")
-        model_version, prompt, chunks, fields = extract_fields(text)
-        model_name = "mock-evidence-dna"
+        append(
+            self.db,
+            actor_id=actor.id,
+            action="extraction.requested",
+            entity_type="evidence",
+            entity_id=evidence_id,
+            payload={"case_id": case_id, "evidence_id": evidence_id},
+        )
+        try:
+            model_version, prompt, chunks, fields = extract_fields(text)
+            model_name = "mock-evidence-dna"
+        except Exception as exc:
+            append(
+                self.db,
+                actor_id=actor.id,
+                action="extraction.failed",
+                entity_type="evidence",
+                entity_id=evidence_id,
+                payload={"case_id": case_id, "evidence_id": evidence_id, "error": str(exc)},
+            )
+            raise
         stored_chunks = []
         for start, end, chunk in chunks:
             row = EvidenceChunk(
@@ -71,6 +90,7 @@ class EvidenceDnaService:
                 payload={
                     "case_id": case_id,
                     "field_name": suggestion.field_name,
+                    "model_name": model_name,
                     "model_version": model_version,
                 },
             )
@@ -106,6 +126,9 @@ class EvidenceDnaService:
                 "case_id": suggestion.case_id,
                 "field_name": suggestion.field_name,
                 "status": suggestion.status,
+                "model_name": suggestion.model_name,
+                "model_version": suggestion.model_version,
+                "reviewed_by": actor.id,
             },
         )
         return _to_schema(suggestion)
