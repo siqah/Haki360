@@ -3,7 +3,7 @@
 from alembic import op
 import sqlalchemy as sa
 
-revision = "0004_model_foundation_suggestion_metadata"
+revision = "0004_suggestion_meta"
 down_revision = "0003_model_indexes"
 branch_labels = None
 depends_on = None
