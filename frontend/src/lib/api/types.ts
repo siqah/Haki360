@@ -292,3 +292,22 @@ export interface AuditVerification {
   checked: number;
   broken_at: number | null;
 }
+
+export interface TriageCitation {
+  source: string;
+  score: number;
+  excerpt: string;
+}
+
+export interface TriageResult {
+  advisory_only: boolean;
+  category: string;
+  triage_level: string;
+  recommended_action: string;
+  confidence: number;
+  explanation: string;
+  reasons: string[];
+  missing_information_flags: string[];
+  evidence_citations: TriageCitation[];
+  legal_citations: TriageCitation[];
+}

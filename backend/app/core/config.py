@@ -23,6 +23,11 @@ class Settings(BaseSettings):
     model_service_url: str = "http://localhost:8090"
     model_timeout_seconds: int = 15
     model_api_key: str = ""
+
+    # Hugging Face ACC triage model (gradio_client)
+    triage_model_enabled: bool = True
+    triage_model_space: str = "peterkariuk1/haki360-acc-triage"
+    triage_model_api_name: str = "/triage_stream"
     storage_backend: str = "local"
     storage_local_path: str = "./data/evidence"
     max_upload_bytes: int = 10 * 1024 * 1024

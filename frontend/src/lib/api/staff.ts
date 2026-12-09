@@ -81,5 +81,7 @@ export function staffEndpoints(request: StaffRequest) {
       post<ProsecutionFile>(`${casePath(id)}/prosecution`, data),
     updateProsecution: (id: string, data: Partial<ProsecutionCreate & { status: ProsecutionStatus }>) =>
       patch<ProsecutionFile>(`/prosecution/${encodeURIComponent(id)}`, data),
+    analyzeTriage: (submission_stream: string) =>
+      post<TriageResult>("/triage/analyze", { submission_stream }),
   };
 }
