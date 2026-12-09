@@ -24,6 +24,7 @@ export const ROLES: readonly Role[] = [...STAFF_ROLES, "complainant"];
 const NAVIGATION = [
   { label: "Cases", href: "/cases", roles: STAFF_ROLES },
   { label: "Intake", href: "/intake/new", roles: STAFF_ROLES },
+  { label: "ACC Triage", href: "/triage", roles: STAFF_ROLES },
   { label: "Simulator", href: "/simulator", roles: OVERSIGHT_ROLES },
   { label: "Reports", href: "/reports", roles: OVERSIGHT_ROLES },
   { label: "Integrity Ledger", href: "/audit", roles: STAFF_ROLES },
