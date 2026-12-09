@@ -18,6 +18,16 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
     integration_mode: str = "mock"
+    ai_mode: str = "mock"  # mock | local | remote
+    ai_extraction_enabled: bool = True
+    model_service_url: str = "http://localhost:8090"
+    model_timeout_seconds: int = 15
+    model_api_key: str = ""
+
+    # Hugging Face ACC triage model (gradio_client)
+    triage_model_enabled: bool = True
+    triage_model_space: str = "peterkariuk1/haki360-acc-triage"
+    triage_model_api_name: str = "/triage_stream"
     storage_backend: str = "local"
     storage_local_path: str = "./data/evidence"
     max_upload_bytes: int = 10 * 1024 * 1024
@@ -35,7 +45,7 @@ class Settings(BaseSettings):
 
     extraction_max_chars: int = 20_000
 
-    @field_validator("integration_mode", "storage_backend", mode="before")
+    @field_validator("integration_mode", "storage_backend", "ai_mode", mode="before")
     @classmethod
     def _lower(cls, value: str) -> str:
         return str(value).strip().lower()

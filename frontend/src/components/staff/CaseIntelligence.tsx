@@ -120,13 +120,21 @@ function SuggestionCard({
         </Box>
         {status === "pending" && <ActionForm label="Save review" run={async (data) => {
           const value = field(data, "value");
+          const reason = field(data, "reason");
+          if (reason && !value) {
+            // explicit reject
+            await api.review(suggestion.id, { action: "reject", reason });
+            onReviewed();
+            return;
+          }
           if (!value) throw new Error("Enter a value to confirm or correct the suggestion.");
           await api.review(suggestion.id, value === extracted.value
             ? { action: "accept" }
             : { action: "correct", value });
           onReviewed();
         }}>
-          <TextField name="value" label="Confirm or correct the suggested value" defaultValue={extracted.value} required fullWidth />
+          <TextField name="value" label="Confirm or correct the suggested value" defaultValue={extracted.value} fullWidth />
+          <TextField name="reason" label="Reject reason (optional - fill to reject)" fullWidth />
         </ActionForm>}
         {status === "corrected" && <Alert severity="info">The citation above preserves the original source passage.</Alert>}
       </Stack>

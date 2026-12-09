@@ -1,4 +1,5 @@
-from app.modules.evidence_dna.llm_client import PROMPT, get_llm_client
+from app.modules.evidence_dna.adapter import get_extraction_adapter
+from app.modules.evidence_dna.llm_client import PROMPT
 from app.modules.evidence_dna.safety import guard_document_text
 
 
@@ -13,8 +14,10 @@ def chunk_text(text: str, size: int = 800) -> list[tuple[int, int, str]]:
 
 
 def extract_fields(raw_text: str) -> tuple[str, str, list[tuple[int, int, str]], list[dict]]:
-    document = guard_document_text(raw_text)
-    chunks = chunk_text(document)
-    client = get_llm_client()
-    fields = client.complete(document)
-    return client.model_version, PROMPT, chunks, fields
+    """Backward-compatible wrapper used by the service.
+
+    Returns (model_version, prompt, chunks, fields).
+    """
+    adapter = get_extraction_adapter()
+    result = adapter.extract(raw_text)
+    return result.model_version, result.prompt, result.chunks, result.fields

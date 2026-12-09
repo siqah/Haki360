@@ -16,6 +16,7 @@ from app.modules.pulse.router import router as pulse_router
 from app.modules.reports.router import router as reports_router
 from app.modules.simulator.router import router as simulator_router
 from app.modules.tasks.router import router as tasks_router
+from app.modules.triage.router import router as triage_router
 from app.modules.users.router import router as users_router
 
 api_router = APIRouter()
@@ -34,5 +35,6 @@ api_router.include_router(dna_router)
 api_router.include_router(journey_router)
 api_router.include_router(notifications_router)
 api_router.include_router(reports_router)
+api_router.include_router(triage_router)
 api_router.include_router(bhadr_router)
 api_router.include_router(prosecution_router)
