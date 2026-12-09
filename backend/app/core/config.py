@@ -19,6 +19,7 @@ class Settings(BaseSettings):
 
     integration_mode: str = "mock"
     ai_mode: str = "mock"  # mock | local | remote
+    ai_extraction_enabled: bool = True
     model_service_url: str = "http://localhost:8090"
     model_timeout_seconds: int = 15
     model_api_key: str = ""

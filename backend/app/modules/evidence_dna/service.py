@@ -1,6 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.exceptions import ForbiddenError, NotFoundError
 from app.core.permissions import is_staff
 from app.modules.audit.ledger import append
@@ -23,6 +24,8 @@ class EvidenceDnaService:
     def suggest(self, case_id: str, evidence_id: str, *, actor) -> list[ExtractionSuggestion]:
         if not is_staff(actor):
             raise ForbiddenError("Staff access required")
+        if not settings.ai_extraction_enabled:
+            raise ForbiddenError("AI extraction is disabled by configuration")
         CaseService(self.db).get_for_actor(case_id, actor)
         evidence = EvidenceService(self.db).require(evidence_id)
         if evidence.case_id != case_id:
