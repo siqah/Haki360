@@ -52,5 +52,6 @@ class ExtractionResult(BaseModel):
 
 
 class ReviewSuggestion(BaseModel):
-    action: str = Field(pattern="^(accept|correct)$")
+    action: str = Field(pattern="^(accept|correct|reject)$")
     value: str | None = None
+    reason: str | None = None

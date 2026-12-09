@@ -66,7 +66,7 @@ export function staffEndpoints(request: StaffRequest) {
     extract: (id: string, evidenceId: string) =>
       post<Suggestion[]>(`${casePath(id)}/evidence/${encodeURIComponent(evidenceId)}/extract`),
     suggestions: (id: string) => request<Suggestion[]>(`${casePath(id)}/suggestions`),
-    review: (id: string, data: { action: "accept" } | { action: "correct"; value: string }) =>
+    review: (id: string, data: { action: "accept" } | { action: "correct"; value: string } | { action: "reject"; reason?: string }) =>
       post<Suggestion>(`/suggestions/${encodeURIComponent(id)}/review`, data),
     simulate: (data: ScenarioInput) => post<SimulationResult>("/simulator/run", data),
     auditEvents: () => request<AuditEvent[]>("/audit/events?limit=200"),

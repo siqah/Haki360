@@ -89,6 +89,10 @@ class EvidenceDnaService:
                 raise ForbiddenError("A corrected value is required")
             suggestion.value = payload.value
             suggestion.status = "corrected"
+        elif payload.action == "reject":
+            suggestion.status = "rejected"
+            if payload.reason:
+                suggestion.error = payload.reason
         else:
             suggestion.status = "accepted"
         self.db.flush()
