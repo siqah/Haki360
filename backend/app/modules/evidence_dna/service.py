@@ -11,7 +11,9 @@ from app.modules.evidence_dna.extraction import extract_fields
 from app.modules.evidence_dna.models import EvidenceChunk, Suggestion
 import json
 
-from app.modules.evidence_dna.schemas import ExtractedField, ExtractionSuggestion, ReviewSuggestion
+from app.modules.evidence_dna.schemas import ExtractedField, ExtractionJobRead, ExtractionSuggestion, ReviewSuggestion
+from app.workers.models import Job
+from app.workers.queue import enqueue
 
 
 class EvidenceDnaService:
@@ -142,6 +144,37 @@ class EvidenceDnaService:
         )
         return [_to_schema(row) for row in rows]
 
+    def enqueue_suggest(self, case_id: str, evidence_id: str, *, actor) -> ExtractionJobRead:
+        if not is_staff(actor):
+            raise ForbiddenError("Staff access required")
+        CaseService(self.db).get_for_actor(case_id, actor)
+        evidence = EvidenceService(self.db).require(evidence_id)
+        if evidence.case_id != case_id:
+            raise NotFoundError("Evidence not found")
+        existing = self.db.scalars(
+            select(Job)
+            .where(Job.job_type == "extraction.run", Job.status.in_(["pending", "running"]))
+            .order_by(Job.created_at.desc())
+        ).all()
+        for job in existing:
+            payload = job.payload or {}
+            if payload.get("case_id") == case_id and payload.get("evidence_id") == evidence_id:
+                return _job_to_schema(job)
+        job = enqueue(self.db, "extraction.run", {
+            "case_id": case_id,
+            "evidence_id": evidence_id,
+            "actor_id": actor.id,
+        })
+        append(
+            self.db,
+            actor_id=actor.id,
+            action="extraction.queued",
+            entity_type="evidence",
+            entity_id=evidence_id,
+            payload={"case_id": case_id, "evidence_id": evidence_id, "job_id": job.id},
+        )
+        return _job_to_schema(job)
+
 
 def _chunk_for(chunks: list[EvidenceChunk], offset: int) -> EvidenceChunk:
     for chunk in chunks:
@@ -182,3 +215,13 @@ def _load_warnings(raw: str | None) -> list[str]:
         return value if isinstance(value, list) else []
     except Exception:
         return []
+
+
+def _job_to_schema(job: Job) -> ExtractionJobRead:
+    return ExtractionJobRead(
+        id=job.id,
+        job_type=job.job_type,
+        status=job.status,
+        attempts=job.attempts,
+        last_error=job.last_error or "",
+    )

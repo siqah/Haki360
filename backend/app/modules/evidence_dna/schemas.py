@@ -55,3 +55,11 @@ class ReviewSuggestion(BaseModel):
     action: str = Field(pattern="^(accept|correct|reject)$")
     value: str | None = None
     reason: str | None = None
+
+class ExtractionJobRead(BaseModel):
+    id: str
+    job_type: str
+    status: str
+    attempts: int
+    last_error: str = ""
+
