@@ -9,6 +9,8 @@ from app.modules.evidence.service import EvidenceService
 from app.modules.evidence_dna.citations import cite
 from app.modules.evidence_dna.extraction import extract_fields
 from app.modules.evidence_dna.models import EvidenceChunk, Suggestion
+import json
+
 from app.modules.evidence_dna.schemas import ExtractedField, ExtractionSuggestion, ReviewSuggestion
 
 
@@ -29,6 +31,7 @@ class EvidenceDnaService:
         except UnicodeDecodeError:
             text = raw.decode("utf-8", errors="replace")
         model_version, prompt, chunks, fields = extract_fields(text)
+        model_name = "mock-evidence-dna"
         stored_chunks = []
         for start, end, chunk in chunks:
             row = EvidenceChunk(
@@ -51,8 +54,11 @@ class EvidenceDnaService:
                 quote=field["quote"],
                 confidence=field["confidence"],
                 status="pending",
+                model_name=model_name,
                 model_version=model_version,
                 prompt_log=prompt,
+                warnings="[]",
+                error=None,
             )
             self.db.add(suggestion)
             self.db.flush()
@@ -123,6 +129,7 @@ def _to_schema(suggestion: Suggestion) -> ExtractionSuggestion:
         case_id=suggestion.case_id,
         evidence_id=suggestion.evidence_id,
         status=suggestion.status,
+        model_name=getattr(suggestion, "model_name", "mock-evidence-dna") or "mock-evidence-dna",
         model_version=suggestion.model_version,
         field=ExtractedField(
             field_name=suggestion.field_name,
@@ -135,4 +142,16 @@ def _to_schema(suggestion: Suggestion) -> ExtractionSuggestion:
                 suggestion.quote,
             ),
         ),
+        warnings=_load_warnings(getattr(suggestion, "warnings", "[]")),
+        error=getattr(suggestion, "error", None),
     )
+
+
+def _load_warnings(raw: str | None) -> list[str]:
+    if not raw:
+        return []
+    try:
+        value = json.loads(raw)
+        return value if isinstance(value, list) else []
+    except Exception:
+        return []

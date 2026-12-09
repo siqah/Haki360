@@ -30,6 +30,9 @@ class Suggestion(Base):
     quote: Mapped[str] = mapped_column(Text)
     confidence: Mapped[float] = mapped_column(Float, default=0.5)
     status: Mapped[str] = mapped_column(String(20), default="pending")
+    model_name: Mapped[str] = mapped_column(String(80), default="mock-evidence-dna")
     model_version: Mapped[str] = mapped_column(String(80))
     prompt_log: Mapped[str] = mapped_column(Text, default="")
+    warnings: Mapped[str] = mapped_column(Text, default="")  # JSON-encoded list
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
