@@ -184,8 +184,10 @@ export interface Decision extends Omit<DecisionCreate, "approve"> {
 
 export interface Suggestion {
   id: string;
+  case_id?: string;
   evidence_id: string;
-  status: "pending" | "accepted" | "corrected";
+  status: "pending" | "accepted" | "corrected" | "failed";
+  model_name?: string;
   model_version: string;
   field: {
     field_name: string;
@@ -198,6 +200,8 @@ export interface Suggestion {
       quote: string;
     };
   };
+  warnings?: string[];
+  error?: string | null;
 }
 
 export interface RiskResult {
